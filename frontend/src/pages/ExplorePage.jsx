@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import GameCard from '../components/GameCard';
+import FilterToolbar from '../components/FilterToolbar';
 
-// TODO: Tambahkan fitur filter & sort di atas tabel game
-
-export default function ExplorePage({ trackedIds, onToggleTrack }) {
+export default function ExplorePage({ vaultGames, onToggleTrack }) {
   const [games, setGames] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState('default');
 
   const fetchGames = async () => {
     setIsLoading(true);
@@ -34,29 +35,50 @@ export default function ExplorePage({ trackedIds, onToggleTrack }) {
     fetchGames();
   }, []);
 
+  const filteredGames = games
+    .filter((game) => game.title.toLowerCase().includes(searchQuery.toLowerCase()))
+    .sort((a, b) => {
+      if (sortBy === 'metacritic') return Number(b.metacriticScore) - Number(a.metacriticScore);
+      if (sortBy === 'steam') return Number(b.steamRatingPercent) - Number(a.steamRatingPercent);
+      if (sortBy === 'price-asc') return Number(a.salePrice) - Number(b.salePrice);
+      if (sortBy === 'title') return a.title.localeCompare(b.title);
+      return 0;
+    });
+
   return (
     <main className="max-w-7xl mx-auto px-6 py-10 relative">
       <div className="absolute top-0 left-1/4 w-96 h-64 bg-indigo-600/10 rounded-full blur-3xl pointer-events-none -z-10" />
 
       <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-6 pb-5 border-b border-zinc-800/80 gap-4">
         <div>
-          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white mt-1">
             Game Archive
           </h2>
         </div>
 
         <div className="flex items-center gap-6 text-xs text-zinc-400 font-mono">
           <div>
-            SHOWING: <span className="text-zinc-100 font-bold">{games.length}</span> TITLES
+            SHOWING: <span className="text-zinc-100 font-bold">{filteredGames.length}</span> TITLES
+          </div>
+          <div>
+            IN VAULT: <span className="text-indigo-400 font-bold">{vaultGames.length}</span>
           </div>
         </div>
       </div>
 
+      {!isLoading && !error && (
+        <FilterToolbar
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          sortBy={sortBy}
+          onSortChange={setSortBy}
+        />
+      )}
+
       {isLoading && (
-        <div className="flex flex-col items-center justify-center py-28 border border-zinc-800/80 rounded-xl bg-zinc-900/20 backdrop-blur-sm">
+        <div className="flex flex-col items-center justify-center py-28 border border-zinc-800/80 rounded-xl bg-zinc-900/20">
           <div className="w-10 h-10 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin mb-4" />
           <p className="text-zinc-200 font-medium text-base">Menyinkronkan katalog game...</p>
-          <p className="text-zinc-500 text-xs mt-1">Mengambil data terbaru dari server API</p>
         </div>
       )}
 
@@ -73,37 +95,35 @@ export default function ExplorePage({ trackedIds, onToggleTrack }) {
         </div>
       )}
 
-      {!isLoading && !error && games.length > 0 && (
+      {!isLoading && !error && filteredGames.length === 0 && (
+        <div className="border border-dashed border-zinc-800 rounded-xl py-16 text-center">
+          <p className="text-zinc-400 text-sm">Belum ada data game yang cocok dengan pencarian.</p>
+        </div>
+      )}
+
+      {!isLoading && !error && filteredGames.length > 0 && (
         <div className="overflow-x-auto rounded-xl border border-zinc-800/80 bg-[#0d0d11]/90 shadow-2xl shadow-black/80">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-zinc-800 bg-zinc-900/50 text-zinc-400 text-xs uppercase tracking-wider font-mono">
                 <th className="py-4 pl-5 pr-6 font-medium">Game Title</th>
                 <th className="py-4 px-4 text-right font-medium">Steam Rating</th>
-                <th className="py-4 px-4 text-right font-medium">
-                  <span className="underline decoration-dotted decoration-zinc-600 underline-offset-4">
-                    Reviews
-                  </span>
-                </th>
+                <th className="py-4 px-4 text-right font-medium">Reviews</th>
                 <th className="py-4 px-4 text-right font-medium">Metacritic</th>
                 <th className="py-4 px-4 text-right font-medium">Price</th>
-                <th className="py-4 px-4 text-right font-medium">
-                  <span className="underline decoration-dotted decoration-zinc-600 underline-offset-4">
-                    Deal Score
-                  </span>
-                </th>
+                <th className="py-4 px-4 text-right font-medium">Deal Score</th>
                 <th className="py-4 px-4 text-right font-medium">↓ Released</th>
                 <th className="py-4 pl-4 pr-5 text-right font-medium w-16">Vault</th>
               </tr>
             </thead>
             <tbody>
-              {games.map((game, index) => (
+              {filteredGames.map((game, index) => (
                 <GameCard
                   key={game.dealID}
                   index={index}
                   game={game}
-                  isTracked={trackedIds.includes(game.dealID)}
-                  onToggleTrack={onToggleTrack}
+                  isTracked={vaultGames.some((item) => item.id === game.dealID)}
+                  onToggleTrack={() => onToggleTrack(game)}
                 />
               ))}
             </tbody>
