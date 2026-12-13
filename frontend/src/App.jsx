@@ -1,20 +1,60 @@
 import React, { useState } from 'react';
 import Navbar from './components/Navbar';
-import AddGameForm from './components/AddGameForm';
-import VaultSummary from './components/VaultSummary';
-import VaultList from './components/VaultList';
+import VaultPage from './pages/VaultPage';
 import ExplorePage from './pages/ExplorePage';
 
 const MOCK_USER = { username: 'Lorekeeper01' };
+const API_BASE_URL = 'http://localhost:3000';
+
+const formatStatusForUi = (status) => {
+  const map = {
+    BACKLOG: 'Backlog',
+    PLAYING: 'Playing',
+    COMPLETED: 'Completed',
+  };
+  return map[status] || 'Backlog';
+};
 
 export default function App() {
-  const [activePage, setActivePage] = useState('vault');
+  const [activePage, setActivePage] = useState('explore');
   const [user, setUser] = useState(MOCK_USER);
-
   const [vaultGames, setVaultGames] = useState([]);
 
   const handleAddGame = (newGame) => {
     setVaultGames((prev) => [newGame, ...prev]);
+  };
+
+  const handleSaveAiRecommendation = async (rec) => {
+    const dealId = `ai-${rec.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now()}`;
+
+    try {
+      await fetch(`${API_BASE_URL}/games`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          dealId,
+          title: rec.title,
+          salePrice: 0,
+          normalPrice: 0,
+          releaseYear: rec.releaseYear ?? undefined,
+          status: rec.suggestedStatus,
+          notes: `[AI Recommendation] ${rec.reason}`,
+        }),
+      });
+    } catch {
+    }
+
+    setVaultGames((prev) => [
+      {
+        id: dealId,
+        title: rec.title,
+        genre: rec.genre,
+        status: formatStatusForUi(rec.suggestedStatus),
+        rating: 8,
+        source: 'AI Recommendation',
+      },
+      ...prev,
+    ]);
   };
 
   const handleToggleTrackFromApi = (apiGame) => {
@@ -40,7 +80,7 @@ export default function App() {
 
   const handleUpdateStatus = (id, newStatus) => {
     setVaultGames((prev) =>
-      prev.map((game) => (game.id === id ? { ...game, status: newStatus } : game))
+      prev.map((game) => (game.id === id ? { ...game, status: newStatus } : game)),
     );
   };
 
@@ -55,7 +95,7 @@ export default function App() {
         <button
           onClick={() => {
             setUser(MOCK_USER);
-            setActivePage('vault');
+            setActivePage('explore');
           }}
           className="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition cursor-pointer"
         >
@@ -76,28 +116,17 @@ export default function App() {
       />
 
       {activePage === 'vault' ? (
-        <main className="max-w-7xl mx-auto px-6 py-10">
-          <div className="mb-6 pb-5 border-b border-zinc-800/80">
-            <span className="text-xs font-mono text-indigo-400 uppercase tracking-widest">
-              PERSONAL COLLECTION // VAULT
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-bold text-white mt-1">
-              My Game Vault
-            </h2>
-          </div>
-
-          <VaultSummary games={vaultGames} />
-          <AddGameForm onAddGame={handleAddGame} />
-          <VaultList
-            games={vaultGames}
-            onUpdateStatus={handleUpdateStatus}
-            onRemoveGame={handleRemoveGame}
-          />
-        </main>
+        <VaultPage
+          vaultGames={vaultGames}
+          onAddGame={handleAddGame}
+          onUpdateStatus={handleUpdateStatus}
+          onRemoveGame={handleRemoveGame}
+        />
       ) : (
         <ExplorePage
           vaultGames={vaultGames}
           onToggleTrack={handleToggleTrackFromApi}
+          onSaveAiRecommendation={handleSaveAiRecommendation}
         />
       )}
     </div>

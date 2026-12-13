@@ -1,8 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import GameCard from '../components/GameCard';
 import FilterToolbar from '../components/FilterToolbar';
+import AiRecommendPanel from '../components/AiRecommendPanel';
 
-export default function ExplorePage({ vaultGames, onToggleTrack }) {
+export default function ExplorePage({
+  vaultGames,
+  onToggleTrack,
+  onSaveAiRecommendation,
+}) {
   const [games, setGames] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -15,7 +20,7 @@ export default function ExplorePage({ vaultGames, onToggleTrack }) {
 
     try {
       const response = await fetch(
-        'https://www.cheapshark.com/api/1.0/deals?storeID=1&pageSize=20'
+        'https://www.cheapshark.com/api/1.0/deals?storeID=1&pageSize=20',
       );
 
       if (!response.ok) {
@@ -49,8 +54,18 @@ export default function ExplorePage({ vaultGames, onToggleTrack }) {
     <main className="max-w-7xl mx-auto px-6 py-10 relative">
       <div className="absolute top-0 left-1/4 w-96 h-64 bg-indigo-600/10 rounded-full blur-3xl pointer-events-none -z-10" />
 
+      <AiRecommendPanel
+        vaultGames={vaultGames}
+        onSaveRecommendation={onSaveAiRecommendation}
+      />
+
+      <div className="border-t border-zinc-800/80 my-10" />
+
       <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-6 pb-5 border-b border-zinc-800/80 gap-4">
         <div>
+          <span className="text-xs font-mono text-zinc-500 uppercase tracking-widest">
+            PUBLIC DIRECTORY // CHEAPSHARK
+          </span>
           <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white mt-1">
             Game Archive
           </h2>

@@ -65,7 +65,6 @@ export default function AiRecommendPanel({ vaultGames, onSaveRecommendation }) {
 
   return (
     <section className="mb-12">
-      {/* Header Bagian AI */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-4 gap-3">
         <div>
           <span className="text-xs font-mono text-indigo-400 uppercase tracking-widest">
@@ -80,7 +79,6 @@ export default function AiRecommendPanel({ vaultGames, onSaveRecommendation }) {
         </div>
       </div>
 
-      {/* Form Input Teks Bebas */}
       <form
         onSubmit={handleRequestAi}
         className="flex flex-col sm:flex-row gap-3 mb-5 bg-zinc-900/50 border border-zinc-800/90 p-4 rounded-xl"
@@ -102,7 +100,6 @@ export default function AiRecommendPanel({ vaultGames, onSaveRecommendation }) {
         </button>
       </form>
 
-      {/* State Error */}
       {error && (
         <div className="mb-5 border border-rose-900/60 bg-rose-950/25 rounded-xl p-4 flex items-center justify-between gap-4">
           <div>
@@ -119,14 +116,12 @@ export default function AiRecommendPanel({ vaultGames, onSaveRecommendation }) {
         </div>
       )}
 
-      {/* Peringatan jika fallback aktif (misal hasil prompt injection ternormalisasi) */}
       {usedFallback && !error && (
         <div className="mb-4 border border-amber-800/60 bg-amber-950/25 rounded-xl px-4 py-3 text-xs text-amber-300">
           Respons mentah model tidak sesuai format yang diharapkan. Sistem menerapkan normalisasi fallback agar data tetap valid.
         </div>
       )}
 
-      {/* Tabel 1: Tabel Rekomendasi AI */}
       {recommendations.length > 0 && (
         <div className="overflow-x-auto rounded-xl border border-indigo-500/30 bg-[#0d0d14]/90 shadow-xl shadow-black/60">
           <table className="w-full text-left border-collapse">
