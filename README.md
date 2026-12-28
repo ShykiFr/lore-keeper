@@ -47,27 +47,16 @@ Base URL default: `http://localhost:3000`
 ### AI (`/ai`)
 | Method | Endpoint | Deskripsi |
 | :--- | :--- | :--- |
-| `POST` | `/ai/recommend` | Menghasilkan rekomendasi game via OpenRouter API *(wajib header `Authorization: Bearer <APP_AUTH_TOKEN>`)* |
+| `POST` | `/ai/recommend` | Menghasilkan rekomendasi game via OpenRouter API *(wajib header `Authorization: Bearer <token>`)* |
 
 ## Cara Menjalankan
 
 ### 1. Backend (NestJS + Prisma + PostgreSQL)
 
-Buat atau sesuaikan file `backend/.env` dengan variabel berikut:
-
-```env
-DATABASE_URL="postgresql://USER:PASSWORD@localhost:5432/lorekeeper?schema=public"
-PORT=3000
-APP_AUTH_TOKEN="lorekeeper-dev-token"
-OPENROUTER_API_KEY="sk-or-v1-..."
-OPENROUTER_MODEL="meta/muse-ember-1.1:free"
-```
-
-Kemudian jalankan:
-
 ```bash
 cd backend
 npm install
+# Atur variabel environment (koneksi PostgreSQL, token autentikasi, dan API key AI) secara lokal
 npx prisma migrate dev
 npm run start:dev
 ```
