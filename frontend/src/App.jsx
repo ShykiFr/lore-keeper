@@ -1,9 +1,10 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import Navbar from './components/Navbar';
 import VaultPage from './pages/VaultPage';
 import ExplorePage from './pages/ExplorePage';
+import AuthPage from './pages/AuthPage';
+import { clearAuthToken, getAuthToken, getCurrentUser, saveAuthToken } from './services/api';
 
-const MOCK_USER = { username: 'Lorekeeper01' };
 const API_BASE_URL = 'http://localhost:3000';
 
 const formatStatusForUi = (status) => {
@@ -17,8 +18,28 @@ const formatStatusForUi = (status) => {
 
 export default function App() {
   const [activePage, setActivePage] = useState('explore');
-  const [user, setUser] = useState(MOCK_USER);
+  const [user, setUser] = useState(null);
+  const [authChecking, setAuthChecking] = useState(() => Boolean(getAuthToken()));
   const [vaultGames, setVaultGames] = useState([]);
+
+  useEffect(() => {
+    if (!getAuthToken()) return;
+    getCurrentUser()
+      .then((profile) => setUser(profile))
+      .catch(() => setUser(null))
+      .finally(() => setAuthChecking(false));
+  }, []);
+
+  const handleAuthenticated = ({ accessToken, user: profile }, remember) => {
+    saveAuthToken(accessToken, remember);
+    setUser(profile);
+    setActivePage('explore');
+  };
+
+  const handleLogout = () => {
+    clearAuthToken();
+    setUser(null);
+  };
 
   const handleAddGame = (newGame) => {
     setVaultGames((prev) => [newGame, ...prev]);
@@ -88,21 +109,16 @@ export default function App() {
     setVaultGames((prev) => prev.filter((game) => game.id !== id));
   };
 
-  if (!user) {
+  if (authChecking) {
     return (
-      <div className="min-h-screen bg-[#0a0a0c] text-zinc-100 flex flex-col items-center justify-center gap-4">
-        <p className="text-zinc-400 font-mono text-sm">Kamu sudah logout (simulasi).</p>
-        <button
-          onClick={() => {
-            setUser(MOCK_USER);
-            setActivePage('explore');
-          }}
-          className="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition cursor-pointer"
-        >
-          Login Lagi
-        </button>
+      <div className="min-h-screen bg-[#0a0a0c] text-zinc-400 flex items-center justify-center font-mono text-xs tracking-widest">
+        VERIFYING KEEPER SESSION...
       </div>
     );
+  }
+
+  if (!user) {
+    return <AuthPage onAuthenticated={handleAuthenticated} />;
   }
 
   return (
@@ -112,7 +128,7 @@ export default function App() {
         onNavigate={setActivePage}
         vaultCount={vaultGames.length}
         user={user}
-        onLogout={() => setUser(null)}
+        onLogout={handleLogout}
       />
 
       {activePage === 'vault' ? (

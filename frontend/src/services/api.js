@@ -1,5 +1,80 @@
 const API_BASE_URL = 'http://localhost:3000';
-const AUTH_TOKEN = 'lorekeeper-dev-token';
+const TOKEN_KEY = 'lorekeeper_token';
+
+/* ---------- Token storage ---------- */
+
+export function getAuthToken() {
+  return localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY);
+}
+
+export function saveAuthToken(token, remember) {
+  clearAuthToken();
+  (remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, token);
+}
+
+export function clearAuthToken() {
+  localStorage.removeItem(TOKEN_KEY);
+  sessionStorage.removeItem(TOKEN_KEY);
+}
+
+const extractErrorMessage = (data, fallback) =>
+  Array.isArray(data?.message) ? data.message.join(' ') : data?.message || fallback;
+
+async function authRequest(path, payload) {
+  let response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    throw new Error('Tidak dapat terhubung ke server. Pastikan backend sudah berjalan.');
+  }
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(extractErrorMessage(data, `Permintaan gagal (Status: ${response.status}).`));
+  }
+  return data;
+}
+
+/* ---------- Auth API ---------- */
+
+export function loginUser({ identifier, password, rememberMe }) {
+  return authRequest('/auth/login', {
+    identifier: identifier.trim(),
+    password,
+    rememberMe,
+  });
+}
+
+export function registerUser({ username, email, password, agreeTerms }) {
+  return authRequest('/auth/register', {
+    username: username.trim(),
+    email: email.trim(),
+    password,
+    agreeTerms,
+  });
+}
+
+export async function getCurrentUser() {
+  const token = getAuthToken();
+  if (!token) return null;
+
+  const response = await fetch(`${API_BASE_URL}/auth/me`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+  if (response.status === 401) {
+    clearAuthToken();
+    return null;
+  }
+  if (!response.ok) {
+    throw new Error(`Gagal memuat profil (Status: ${response.status}).`);
+  }
+  return response.json();
+}
 
 export const toUiStatus = (status) => {
   const map = {
@@ -81,7 +156,7 @@ export async function requestAiRecommendations(prompt, excludeTitles = []) {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${AUTH_TOKEN}`,
+      Authorization: `Bearer ${getAuthToken()}`,
     },
     body: JSON.stringify({
       prompt: prompt.trim(),

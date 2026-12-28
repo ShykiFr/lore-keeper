@@ -5,11 +5,14 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import type { Request } from 'express';
+import { type TokenPayload, verifyToken } from '../../auth/auth.utils.js';
+
+export type AuthenticatedRequest = Request & { user: TokenPayload };
 
 @Injectable()
 export class ApiAuthGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
-    const request = context.switchToHttp().getRequest<Request>();
+    const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
     const authHeader = request.headers.authorization;
 
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -19,12 +22,15 @@ export class ApiAuthGuard implements CanActivate {
     }
 
     const token = authHeader.slice(7).trim();
-    const expectedToken = process.env.APP_AUTH_TOKEN || 'lorekeeper-dev-token';
+    const payload = verifyToken(token);
 
-    if (token !== expectedToken) {
-      throw new UnauthorizedException('Token autentikasi tidak valid.');
+    if (!payload) {
+      throw new UnauthorizedException(
+        'Token autentikasi tidak valid atau sudah kedaluwarsa. Silakan login ulang.',
+      );
     }
 
+    request.user = payload;
     return true;
   }
 }

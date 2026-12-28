@@ -27,12 +27,23 @@
 - **Tambah Game Manual (`AddGameForm`)**: Form untuk menambahkan game secara manual dengan judul, genre (`RPG`, `Action`, `Roguelike`, `Strategy`, `Indie`), status (`Backlog`, `Playing`, `Completed`, `Dropped`), dan rating pribadi (1–10).
 - **Manajemen Koleksi (`VaultList`)**: Mengubah status bermain secara langsung dan menghapus game dari koleksi.
 
-### 4. Navigasi & Simulasi Sesi (`Navbar`)
-- Perpindahan cepat antara halaman **Explore** dan **My Vault** dengan *badge* jumlah koleksi terkini, serta tombol simulasi *logout/login*.
+### 4. Autentikasi & Navigasi (`AuthPage`, `Navbar`)
+- **Login / Register** dengan tab *Sign In* dan *Create Vault*. Login bisa pakai *Keeper ID* (username) atau email.
+- **Validasi form** di frontend (`utils/authValidators.js`, tampil per-field saat blur/submit) dan backend (`class-validator` pada `RegisterDto` & `LoginDto`): username 3–20 karakter (huruf/angka/underscore), format email, passkey min. 8 karakter dengan huruf + angka, dan wajib menyetujui Terms.
+- **Indikator kekuatan passkey**, tombol tampilkan/sembunyikan passkey, dan opsi *Keep this terminal unlocked for 14 days* (token disimpan di `localStorage`, kalau tidak di `sessionStorage`).
+- Password di-*hash* dengan **scrypt** + salt acak, sesi memakai **JWT (HS256)** yang ditandatangani `JWT_SECRET`.
+- Navigasi cepat antara **Explore** dan **My Vault** dengan *badge* jumlah koleksi, serta tombol *logout*.
 
 ## Endpoint Backend API
 
 Base URL default: `http://localhost:3000`
+
+### Auth (`/auth`)
+| Method | Endpoint | Deskripsi |
+| :--- | :--- | :--- |
+| `POST` | `/auth/register` | Mendaftarkan user baru (`username`, `email`, `password`, `agreeTerms`) dan mengembalikan `accessToken` |
+| `POST` | `/auth/login` | Login dengan `identifier` (username/email), `password`, `rememberMe` |
+| `GET` | `/auth/me` | Profil user dari token *(wajib header `Authorization: Bearer <token>`)* |
 
 ### Games (`/games`)
 | Method | Endpoint | Deskripsi |
