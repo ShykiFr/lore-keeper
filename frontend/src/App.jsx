@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import Navbar from './components/Navbar';
 import VaultPage from './pages/VaultPage';
 import ExplorePage from './pages/ExplorePage';
@@ -57,7 +57,7 @@ export default function App() {
     ]);
   };
 
-  const handleToggleTrackFromApi = (apiGame) => {
+  const handleToggleTrackFromApi = useCallback((apiGame) => {
     setVaultGames((prev) => {
       const exists = prev.some((item) => item.id === apiGame.dealID);
       if (exists) {
@@ -76,7 +76,7 @@ export default function App() {
         ...prev,
       ];
     });
-  };
+  }, []);
 
   const handleUpdateStatus = (id, newStatus) => {
     setVaultGames((prev) =>

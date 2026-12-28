@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import GameCard from '../components/GameCard';
 import FilterToolbar from '../components/FilterToolbar';
 import AiRecommendPanel from '../components/AiRecommendPanel';
+import { filterAndSortGames } from '../utils/gameUtils';
 
 export default function ExplorePage({
   vaultGames,
@@ -12,6 +13,7 @@ export default function ExplorePage({
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
   const [sortBy, setSortBy] = useState('default');
 
   const fetchGames = async () => {
@@ -40,15 +42,23 @@ export default function ExplorePage({
     fetchGames();
   }, []);
 
-  const filteredGames = games
-    .filter((game) => game.title.toLowerCase().includes(searchQuery.toLowerCase()))
-    .sort((a, b) => {
-      if (sortBy === 'metacritic') return Number(b.metacriticScore) - Number(a.metacriticScore);
-      if (sortBy === 'steam') return Number(b.steamRatingPercent) - Number(a.steamRatingPercent);
-      if (sortBy === 'price-asc') return Number(a.salePrice) - Number(b.salePrice);
-      if (sortBy === 'title') return a.title.localeCompare(b.title);
-      return 0;
-    });
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedQuery(searchQuery);
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  const filteredGames = useMemo(
+    () => filterAndSortGames(games, debouncedQuery, sortBy),
+    [games, debouncedQuery, sortBy],
+  );
+
+  const trackedIds = useMemo(
+    () => new Set(vaultGames.map((item) => item.id)),
+    [vaultGames],
+  );
 
   return (
     <main className="max-w-7xl mx-auto px-6 py-10 relative">
@@ -137,8 +147,8 @@ export default function ExplorePage({
                   key={game.dealID}
                   index={index}
                   game={game}
-                  isTracked={vaultGames.some((item) => item.id === game.dealID)}
-                  onToggleTrack={() => onToggleTrack(game)}
+                  isTracked={trackedIds.has(game.dealID)}
+                  onToggleTrack={onToggleTrack}
                 />
               ))}
             </tbody>

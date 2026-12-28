@@ -1,7 +1,5 @@
 import React, { useState } from 'react';
-
-const API_BASE_URL = 'http://localhost:3000';
-const AUTH_TOKEN = 'lorekeeper-dev-token';
+import { requestAiRecommendations } from '../services/api';
 
 export default function AiRecommendPanel({ vaultGames, onSaveRecommendation }) {
   const [prompt, setPrompt] = useState('');
@@ -23,27 +21,10 @@ export default function AiRecommendPanel({ vaultGames, onSaveRecommendation }) {
     setUsedFallback(false);
 
     try {
-      const response = await fetch(`${API_BASE_URL}/ai/recommend`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${AUTH_TOKEN}`,
-        },
-        body: JSON.stringify({
-          prompt: prompt.trim(),
-          excludeTitles: vaultGames.map((g) => g.title),
-        }),
-      });
-
-      const data = await response.json().catch(() => ({}));
-
-      if (!response.ok) {
-        const msg = Array.isArray(data?.message)
-          ? data.message.join(' ')
-          : data?.message || `Permintaan AI gagal (Status: ${response.status}).`;
-        throw new Error(msg);
-      }
-
+      const data = await requestAiRecommendations(
+        prompt,
+        vaultGames.map((g) => g.title),
+      );
       setRecommendations(data.recommendations || []);
       setUsedFallback(Boolean(data.usedFallback));
     } catch (err) {
@@ -67,9 +48,6 @@ export default function AiRecommendPanel({ vaultGames, onSaveRecommendation }) {
     <section className="mb-12">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-4 gap-3">
         <div>
-          <span className="text-xs font-mono text-indigo-400 uppercase tracking-widest">
-            AI CURATOR // OPENROUTER
-          </span>
           <h3 className="text-xl sm:text-2xl font-bold text-white mt-1">
             AI Game Recommendations
           </h3>

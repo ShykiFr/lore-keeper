@@ -1,13 +1,11 @@
-import React from 'react';
+import React, { useMemo } from 'react';
+import { calculateVaultStats } from '../utils/gameUtils';
 
 export default function VaultSummary({ games }) {
-  const total = games.length;
-  const playing = games.filter((g) => g.status === 'Playing').length;
-  const completed = games.filter((g) => g.status === 'Completed').length;
-  const avgRating =
-    total > 0
-      ? (games.reduce((sum, g) => sum + (Number(g.rating) || 0), 0) / total).toFixed(1)
-      : '0.0';
+  const { total, playing, completed, avgRating } = useMemo(
+    () => calculateVaultStats(games),
+    [games],
+  );
 
   const stats = [
     { label: 'Total Game', value: total, color: 'text-white' },
