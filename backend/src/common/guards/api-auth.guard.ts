@@ -19,9 +19,9 @@ export class ApiAuthGuard implements CanActivate {
     }
 
     const token = authHeader.slice(7).trim();
-    const expectedToken = process.env.APP_AUTH_TOKEN || 'lorekeeper-dev-token';
+    const expectedToken = process.env.APP_AUTH_TOKEN;
 
-    if (token !== expectedToken) {
+    if (!expectedToken || token !== expectedToken) {
       throw new UnauthorizedException('Token autentikasi tidak valid.');
     }
 

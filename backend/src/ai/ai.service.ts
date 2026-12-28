@@ -49,7 +49,7 @@ export class AiService {
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${apiKey}`,
-          'HTTP-Referer': 'http://localhost:5173',
+          'HTTP-Referer': process.env.FRONTEND_URL || 'http://localhost:5173',
           'X-Title': 'Lorekeeper Game Tracker',
         },
         body: JSON.stringify({
